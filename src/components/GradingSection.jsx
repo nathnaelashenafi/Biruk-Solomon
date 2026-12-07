@@ -188,7 +188,7 @@ export default function GradingSection() {
               className={`mt-8 inline-flex w-fit items-center gap-3 bg-gold px-7 py-4 text-sm font-semibold text-black transition hover:bg-bone ${FOCUS}`}
             >
               <PlayIcon className="h-4 w-4" />
-              Watch the grading video
+              Watch my Grading
             </button>
           </div>
         </div>
