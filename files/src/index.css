@@ -1,0 +1,35 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #070707;
+  --color-gold: #f5b700;
+  --color-bone: #f4f1e8;
+  --font-display: "Anton", sans-serif;
+  --font-sans: "Inter", sans-serif;
+  --animate-tape: tape 64s linear infinite;
+  @keyframes tape {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+}
+
+html,
+body {
+  background: #070707;
+  margin: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+  dialog[open] {
+    animation: dialog-in 0.25s ease-out;
+  }
+}
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
