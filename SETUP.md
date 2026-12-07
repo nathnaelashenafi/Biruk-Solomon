@@ -136,9 +136,12 @@ already accepted by Resend is not resent for the same inquiry.
    rebuild; pending and rejected testimonials should remain private.
 5. Test the Telegram admin flow from the configured admin account and verify a different account
    receives “This bot is private.”
-6. Add/remove a video through Telegram and verify the public site updates. Existing locally
+6. Delete a testimonial through Telegram (review it -> **Delete**). It must disappear from the
+   website, appear under **Trash**, and come back with **Restore**. **Delete forever** (Trash only)
+   erases it and its photos for good.
+7. Add/remove a video through Telegram and verify the public site updates. Existing locally
    configured projects remain as a fallback if the Supabase video view cannot be read.
-7. Check the deployed site at `https://nathnaelashenafi.github.io/Biruk-Solomon/`, including the
+8. Check the deployed site at `https://nathnaelashenafi.github.io/Biruk-Solomon/`, including the
    invitation hash route and refresh behavior.
 
 ## 8. Automated tests
@@ -159,7 +162,9 @@ already accepted by Resend is not resent for the same inquiry.
 - Rate limits are fixed-window and keyed on a hash of the IP. Shared IPs share a limit; clients
   that can rotate IPs can evade per-IP limits.
 - There is no web review page; review, photos, approval, and rejection happen in Telegram.
-- Rejected testimonial files and old contact inquiries require manual retention cleanup.
+- Deleted testimonials stay in the Trash (text and private photos) until you choose **Delete forever**;
+  nothing empties the Trash automatically. Rejected testimonial files and old contact inquiries
+  require manual retention cleanup.
 
 ## Portfolio videos
 

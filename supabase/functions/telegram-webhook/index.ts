@@ -12,8 +12,10 @@ const MENU: Keyboard = [
   [{ text: "Pending Testimonials", callback_data: "list:pending" }],
   [{ text: "Add Video", callback_data: "vid:new" }, { text: "Manage Videos", callback_data: "vp:0" }],
   [{ text: "Published", callback_data: "list:approved" }, { text: "Rejected", callback_data: "list:rejected" }],
+  [{ text: "Trash", callback_data: "list:trashed" }],
   [{ text: "Manage Invitations", callback_data: "inv:list" }, { text: "Overview", callback_data: "overview" }],
 ];
+const WAS: Record<string, string> = { pending: "pending", approved: "published", rejected: "rejected" };
 const BACK = [{ text: "Menu", callback_data: "menu" }];
 const SKIP: Keyboard = [[{ text: "Skip", callback_data: "inv:skip" }]];
 const showMenu = (note?: string) => sendMessage((note ? note + "\n\n" : "") + "Portfolio admin. Choose an action:", MENU);
@@ -103,11 +105,18 @@ async function listInvitations() {
 }
 
 async function listByStatus(status: string) {
-  const { data } = await sb.from("testimonials").select("id,full_name,company,position").eq("status", status)
-    .order("submitted_at", { ascending: false }).limit(10);
-  if (!data?.length) return sendMessage(`No ${status} testimonials.`, [BACK]);
-  return sendMessage(`${status[0].toUpperCase() + status.slice(1)} testimonials (latest ${data.length}):`, [
-    ...data.map((r: any) => [{ text: `${r.full_name} (${r.company || r.position})`.slice(0, 60), callback_data: `rv:${r.id}` }]),
+  const trash = status === "trashed";
+  const { data } = await sb.from("testimonials").select("id,full_name,company,position,previous_status").eq("status", status)
+    .order(trash ? "deleted_at" : "submitted_at", { ascending: false }).limit(10);
+  if (!data?.length) return sendMessage(trash ? "The Trash is empty." : `No ${status} testimonials.`, [BACK]);
+  const head = trash
+    ? `Trash (latest ${data.length}). Tap one to restore it or delete it forever:`
+    : `${status[0].toUpperCase() + status.slice(1)} testimonials (latest ${data.length}):`;
+  return sendMessage(head, [
+    ...data.map((r: any) => [{
+      text: `${r.full_name} (${r.company || r.position})${trash ? ` - was ${WAS[r.previous_status] ?? r.previous_status}` : ""}`.slice(0, 60),
+      callback_data: `rv:${r.id}`,
+    }]),
     BACK,
   ]);
 }
@@ -134,13 +143,41 @@ async function review(id: string, admin: number) {
     `TESTIMONIAL (${t.status})\n\nName: ${plain(t.full_name, 100)}\nPosition: ${plain(t.position, 120)}\n` +
     `Company: ${plain(t.company ?? "none", 120)}\nLinkedIn: ${plain(t.linkedin_url ?? "none", 300)}\n` +
     `Project/service: ${plain(t.service_or_project, 160)}\nSubmitted: ${when(t.submitted_at)}\n` +
+    (t.status === "trashed" ? `Deleted: ${when(t.deleted_at)} (it was ${WAS[t.previous_status] ?? t.previous_status})\n` : "") +
     `Consent: yes, ${when(t.consent_timestamp)} (version ${t.consent_version})\n` +
     `Invited as: ${plain(inv?.intended_name ?? "unknown", 100)}${inv?.intended_company ? " (" + plain(inv.intended_company, 100) + ")" : ""}\n` +
     `Photo: ${t.profile_image_path ? "yes" : "no"}, Logo: ${t.company_logo_path ? "yes" : "no"}\nID: ${t.id}\n\nTestimonial:\n${plain(t.testimonial_text, 1600)}`;
+  const del = [{ text: "Delete", callback_data: `dl:${t.id}` }];
   const kb: Keyboard = t.status === "pending"
-    ? [[{ text: "Approve", callback_data: `ap:${t.id}` }, { text: "Reject", callback_data: `rj:${t.id}` }], BACK]
-    : [BACK];
+    ? [[{ text: "Approve", callback_data: `ap:${t.id}` }, { text: "Reject", callback_data: `rj:${t.id}` }], del, BACK]
+    : t.status === "trashed"
+      ? [
+        [{ text: `Restore (back to ${WAS[t.previous_status] ?? t.previous_status})`, callback_data: `rs:${t.id}` }],
+        [{ text: "Delete forever", callback_data: `pg:${t.id}` }],
+        BACK,
+      ]
+      : [del, BACK];
   return sendMessage(text, kb);
+}
+
+// Copies private photos into the public bucket. cleanup() removes the copies if a later step fails.
+function publicCopier(id: string) {
+  const copied: string[] = [];
+  return {
+    async copy(path: string | null) {
+      if (!path) return null;
+      const dest = `${id}/${crypto.randomUUID()}-${path.split("/").pop()}`;
+      const { error } = await sb.storage.from(PRIVATE_BUCKET).copy(path, dest, { destinationBucket: PUBLIC_BUCKET });
+      if (error) throw new Error("copy_failed");
+      copied.push(dest);
+      return dest;
+    },
+    async cleanup() {
+      if (!copied.length) return;
+      const { error } = await sb.storage.from(PUBLIC_BUCKET).remove(copied);
+      if (error) console.error("publish_cleanup_failed", error.message);
+    },
+  };
 }
 
 async function publish(id: string, admin: number) {
@@ -148,33 +185,20 @@ async function publish(id: string, admin: number) {
   if (!t) return sendMessage("Testimonial not found.");
   if (t.status !== "pending") return sendMessage(`Already ${t.status}. No change made.`);
 
-  const copied: string[] = [];
-  const toPublic = async (path: string | null) => {
-    if (!path) return null;
-    const dest = `${id}/${crypto.randomUUID()}-${path.split("/").pop()}`;
-    const { error } = await sb.storage.from(PRIVATE_BUCKET).copy(path, dest, { destinationBucket: PUBLIC_BUCKET });
-    if (error) throw new Error("copy_failed");
-    copied.push(dest);
-    return dest;
-  };
-  const cleanupCopied = async () => {
-    if (!copied.length) return;
-    const { error } = await sb.storage.from(PUBLIC_BUCKET).remove(copied);
-    if (error) console.error("publish_cleanup_failed", error.message);
-  };
+  const pub = publicCopier(id);
   try {
-    const p = await toPublic(t.profile_image_path);
-    const l = await toPublic(t.company_logo_path);
+    const p = await pub.copy(t.profile_image_path);
+    const l = await pub.copy(t.company_logo_path);
     const { data: res, error } = await sb.rpc("approve_testimonial", { p_id: id, p_admin: admin, p_profile_public: p, p_logo_public: l });
     if (error) throw new Error("approve_failed");
     if (res !== "ok") {
-      await cleanupCopied();
+      await pub.cleanup();
       return sendMessage("No change: this testimonial is no longer pending.");
     }
     return sendMessage("Approved and published. It now appears on the website.");
   } catch (e) {
     console.error("publish_failed", (e as Error).message);
-    await cleanupCopied();
+    await pub.cleanup();
     return sendMessage("Publishing failed and nothing was changed. Tap Approve again to retry.");
   }
 }
@@ -185,17 +209,107 @@ async function reject(id: string, admin: number) {
   return sendMessage(res === "ok" ? "Rejected. It stays private and is not shown on the website." : "No change: this testimonial is no longer pending.");
 }
 
+// Delete = move to the Trash. The row and the private photos are kept so it can be restored.
+// If it was published, the website stops showing it at once and its public photo copies are removed.
+async function trash(id: string, admin: number) {
+  const { data: before } = await sb.from("testimonials").select("id,status").eq("id", id).maybeSingle();
+  if (!before) return sendMessage("Testimonial not found.");
+  if (before.status === "trashed") return sendMessage("Already in the Trash. No change made.", [[{ text: "Open Trash", callback_data: "list:trashed" }], BACK]);
+
+  const { data: res, error } = await sb.rpc("trash_testimonial", { p_id: id, p_admin: admin });
+  if (error) return sendMessage("Could not move it to the Trash. Please try again.");
+  if (res !== "ok") return sendMessage("No change: this testimonial cannot be moved to the Trash.");
+
+  let note = "";
+  const { data: t } = await sb.from("testimonials").select("profile_image_public_path,company_logo_public_path").eq("id", id).maybeSingle();
+  const publicFiles = [t?.profile_image_public_path, t?.company_logo_public_path].filter(Boolean) as string[];
+  if (publicFiles.length) {
+    const { error: rmErr } = await sb.storage.from(PUBLIC_BUCKET).remove(publicFiles);
+    if (rmErr) {
+      console.error("trash_public_cleanup_failed", rmErr.message);
+      note = "\n\nNote: its public photo copies could not be removed yet. They stay recorded and are removed when you delete it forever.";
+    } else {
+      await sb.from("testimonials").update({ profile_image_public_path: null, company_logo_public_path: null }).eq("id", id);
+    }
+  }
+  return sendMessage(
+    "Moved to the Trash. It is no longer on the website and can be restored any time." + note,
+    [[{ text: "Open Trash", callback_data: "list:trashed" }], BACK],
+  );
+}
+
+async function restore(id: string, admin: number) {
+  const { data: t } = await sb.from("testimonials").select("id,status,previous_status,profile_image_path,company_logo_path").eq("id", id).maybeSingle();
+  if (!t) return sendMessage("Testimonial not found.");
+  if (t.status !== "trashed") return sendMessage("No change: this testimonial is not in the Trash.");
+
+  const pub = publicCopier(id);
+  try {
+    // Only a testimonial that was published needs its photos copied back to the public bucket.
+    let p: string | null = null;
+    let l: string | null = null;
+    if (t.previous_status === "approved") {
+      p = await pub.copy(t.profile_image_path);
+      l = await pub.copy(t.company_logo_path);
+    }
+    const { data: res, error } = await sb.rpc("restore_testimonial", { p_id: id, p_admin: admin, p_profile_public: p, p_logo_public: l });
+    if (error) throw new Error("restore_failed");
+    if (res !== "ok") {
+      await pub.cleanup();
+      return sendMessage("No change: this testimonial is no longer in the Trash.");
+    }
+    const msg = t.previous_status === "approved"
+      ? "Restored and published again. It is back on the website."
+      : t.previous_status === "pending"
+        ? "Restored. It is waiting for your review again."
+        : "Restored as rejected. It stays private.";
+    return sendMessage(msg, [[{ text: "Open it", callback_data: `rv:${id}` }], BACK]);
+  } catch (e) {
+    console.error("restore_failed", (e as Error).message);
+    await pub.cleanup();
+    return sendMessage("Restoring failed and nothing was changed. Tap Restore again to retry.");
+  }
+}
+
+// Permanent delete: only from the Trash. Files go first; if that fails the row stays so you can retry.
+async function purge(id: string, admin: number) {
+  const { data: t } = await sb.from("testimonials")
+    .select("id,status,profile_image_path,company_logo_path,profile_image_public_path,company_logo_public_path").eq("id", id).maybeSingle();
+  if (!t) return sendMessage("That testimonial is already gone.", [BACK]);
+  if (t.status !== "trashed") return sendMessage("Only testimonials in the Trash can be deleted forever. Delete it first.");
+
+  const remove = async (bucket: string, paths: (string | null)[]) => {
+    const list = paths.filter(Boolean) as string[];
+    if (!list.length) return;
+    const { error } = await sb.storage.from(bucket).remove(list);
+    if (error) throw new Error(error.message);
+  };
+  try {
+    await remove(PRIVATE_BUCKET, [t.profile_image_path, t.company_logo_path]);
+    await remove(PUBLIC_BUCKET, [t.profile_image_public_path, t.company_logo_public_path]);
+  } catch (e) {
+    console.error("purge_files_failed", (e as Error).message);
+    return sendMessage("Could not remove its photo files, so nothing was deleted. Tap Delete forever again to retry.");
+  }
+  const { data: res, error } = await sb.rpc("purge_testimonial", { p_id: id, p_admin: admin });
+  if (error) return sendMessage("Could not delete it. Please try again.");
+  return sendMessage(
+    res === "ok" ? "Deleted forever. This cannot be undone." : "No change: it is no longer in the Trash.",
+    [[{ text: "Open Trash", callback_data: "list:trashed" }], BACK],
+  );
+}
+
 async function overview() {
   const count = async (status: string) =>
     (await sb.from("testimonials").select("id", { count: "exact", head: true }).eq("status", status)).count ?? 0;
-  const [p, a, r] = await Promise.all([count("pending"), count("approved"), count("rejected")]);
+  const [p, a, r, tr] = await Promise.all([count("pending"), count("approved"), count("rejected"), count("trashed")]);
   const active = (await sb.from("testimonial_invitations").select("id", { count: "exact", head: true })
     .eq("status", "unused").gt("expires_at", new Date().toISOString())).count ?? 0;
   const videoCount = (await sb.from("portfolio_videos").select("id", { count: "exact", head: true })).count ?? 0;
   const undelivered = (await sb.from("contact_inquiries").select("id", { count: "exact", head: true }).neq("notification_status", "sent")).count ?? 0;
   const emailUndelivered = (await sb.from("contact_inquiries").select("id", { count: "exact", head: true }).in("email_status", ["pending", "sending", "failed", "not_configured"])).count ?? 0;
   return sendMessage(
-    `OVERVIEW\n\nTestimonials: ${p} pending, ${a} published, ${r} rejected\nVideos on the website: ${videoCount}\nActive invitations: ${active}\nContact Telegram notifications not yet delivered: ${undelivered}\nContact emails not yet delivered: ${emailUndelivered}`,
+    `OVERVIEW\n\nTestimonials: ${p} pending, ${a} published, ${r} rejected, ${tr} in the Trash\nVideos on the website: ${videoCount}\nActive invitations: ${active}\nContact Telegram notifications not yet delivered: ${undelivered}\nContact emails not yet delivered: ${emailUndelivered}`,
     [BACK],
   );
 }
@@ -212,7 +326,7 @@ async function handleCallback(cb: any, admin: number) {
   switch (action) {
     case "menu": return showMenu();
     case "overview": return overview();
-    case "list": return ["pending", "approved", "rejected"].includes(arg) ? listByStatus(arg) : showMenu();
+    case "list": return ["pending", "approved", "rejected", "trashed"].includes(arg) ? listByStatus(arg) : showMenu();
     case "inv": {
       if (arg === "new") {
         await setSession(admin, "name", {});
@@ -257,6 +371,22 @@ async function handleCallback(cb: any, admin: number) {
       if (!id) return showMenu();
       await clearButtons();
       return reject(id, admin);
+    case "dl":
+      return id ? sendMessage("Move this testimonial to the Trash? It will be hidden from the website, but you can restore it later.", [[{ text: "Yes, move to Trash", callback_data: `dlc:${id}` }, { text: "Back", callback_data: `rv:${id}` }]]) : showMenu();
+    case "dlc":
+      if (!id) return showMenu();
+      await clearButtons();
+      return trash(id, admin);
+    case "rs":
+      if (!id) return showMenu();
+      await clearButtons();
+      return restore(id, admin);
+    case "pg":
+      return id ? sendMessage("Delete this testimonial FOREVER? The text and its photos are erased and this cannot be undone.", [[{ text: "Yes, delete forever", callback_data: `pgc:${id}` }, { text: "Back", callback_data: `rv:${id}` }]]) : showMenu();
+    case "pgc":
+      if (!id) return showMenu();
+      await clearButtons();
+      return purge(id, admin);
     case "ic":
       return id ? sendMessage("Cancel this invitation? The link will stop working.", [[{ text: "Yes, cancel it", callback_data: `icc:${id}` }, { text: "Back", callback_data: "menu" }]]) : showMenu();
     case "icc": {

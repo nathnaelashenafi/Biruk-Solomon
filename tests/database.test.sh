@@ -64,7 +64,7 @@ check "a rejected testimonial is not public" "$(as_anon "select count(*) from pu
 
 R=""; for i in 1 2 3 4 5 6; do R="$R$(q "select public.rate_limit_hit('k',3600,5)")"; done
 check "rate limit allows 5 then blocks" "$R" "tttttf"
-check "buckets exist, private one is not public" "$(q "select string_agg(id||':'||public::text, ',' order by id) from storage.buckets")" "testimonial-private:false,testimonial-public:true"
+check "buckets exist, private one is not public" "$(q "select string_agg(id||':'||public::text, ',' order by id) from storage.buckets")" "testimonial-private:false,testimonial-public:true,video-covers:true"
 
 CID=$(q "insert into contact_inquiries(name,email,subject,message,idempotency_key,email_status) values ('Sam','sam@example.com','Video Editing','Please edit a short film.',gen_random_uuid(),'pending') returning id" | head -n 1)
 check "contact email claim succeeds once" "$(q "select public.claim_contact_email('$CID')")" "t"
@@ -73,4 +73,32 @@ q "update contact_inquiries set email_status='failed' where id='$CID'" >/dev/nul
 check "failed email can be retried" "$(q "select public.claim_contact_email('$CID')")" "t"
 check "contact email attempts are tracked" "$(q "select email_attempts from contact_inquiries where id='$CID'")" "2"
 check "anon cannot claim contact email delivery" "$(as_anon "select public.claim_contact_email('$CID')" | grep -c 'permission denied')" "1"
+# --- Trash: delete, restore, delete forever ---
+q "select public.create_invitation('HASH6','Flo',null,null,111)" >/dev/null
+q "select public.submit_testimonial('HASH6','Flo','CEO','',null,'s','twenty chars at least ok',null,null,'v1')" >/dev/null
+T6=$(q "select id from testimonials where full_name='Flo'")
+check "approved testimonial is public before delete" "$(as_anon "select count(*) from public_testimonials where id='$TID'" | tail -1)" "1"
+check "delete moves an approved testimonial to the trash" "$(q "select public.trash_testimonial('$TID',111)")" "ok"
+check "trashed testimonial remembers it was approved" "$(q "select status||':'||previous_status from testimonials where id='$TID'")" "trashed:approved"
+check "trashed testimonial is no longer public" "$(as_anon "select count(*) from public_testimonials where id='$TID'" | tail -1)" "0"
+check "deleting twice is refused" "$(q "select public.trash_testimonial('$TID',111)")" "not_trashable"
+check "a trashed testimonial cannot be approved" "$(q "select public.approve_testimonial('$TID',111,null,null)")" "not_pending"
+check "a trashed testimonial cannot be rejected" "$(q "select public.reject_testimonial('$TID',111)")" "not_pending"
+check "restore brings an approved testimonial back as approved" "$(q "select public.restore_testimonial('$TID',111,null,null)")" "ok"
+check "restored testimonial is public again" "$(as_anon "select count(*) from public_testimonials where id='$TID'" | tail -1)" "1"
+check "restore clears the trash markers" "$(q "select status||':'||(previous_status is null)||':'||(deleted_at is null) from testimonials where id='$TID'")" "approved:true:true"
+check "restoring something that is not trashed is refused" "$(q "select public.restore_testimonial('$TID',111,null,null)")" "not_trashed"
+check "delete forever is refused unless it is in the trash" "$(q "select public.purge_testimonial('$TID',111)")" "not_trashed"
+check "a pending testimonial can be deleted" "$(q "select public.trash_testimonial('$T6',111)")" "ok"
+check "restore returns a pending testimonial to pending" "$(q "select public.restore_testimonial('$T6',111,'ignored','ignored')" >/dev/null; q "select status||':'||coalesce(profile_image_public_path,'none') from testimonials where id='$T6'")" "pending:none"
+check "a rejected testimonial can be deleted and restored as rejected" "$(q "select public.trash_testimonial('$T5',111)" >/dev/null; q "select public.restore_testimonial('$T5',111,null,null)" >/dev/null; q "select status from testimonials where id='$T5'")" "rejected"
+q "select public.trash_testimonial('$T6',111)" >/dev/null
+check "delete forever removes a trashed testimonial" "$(q "select public.purge_testimonial('$T6',111)")" "ok"
+check "the permanently deleted row is gone" "$(q "select count(*) from testimonials where id='$T6'")" "0"
+check "deleting forever twice does nothing" "$(q "select public.purge_testimonial('$T6',111)")" "not_trashed"
+check "trash, restore and purge are audited" "$(q "select string_agg(distinct action, ',' order by action) from audit_log where action in ('testimonial_trashed','testimonial_restored','testimonial_purged')")" "testimonial_purged,testimonial_restored,testimonial_trashed"
+check "invalid trash state is rejected by the database" "$(q "update testimonials set status='trashed' where id='$TID'" | grep -c 'testimonials_trash_consistency')" "1"
+check "anon cannot trash" "$(as_anon "select public.trash_testimonial('$TID',1)" | grep -c 'permission denied')" "1"
+check "anon cannot restore" "$(as_anon "select public.restore_testimonial('$TID',1,null,null)" | grep -c 'permission denied')" "1"
+check "anon cannot delete forever" "$(as_anon "select public.purge_testimonial('$TID',1)" | grep -c 'permission denied')" "1"
 echo "passed=$pass failed=$fail"
