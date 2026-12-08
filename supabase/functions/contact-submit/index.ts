@@ -2,7 +2,7 @@ import { clientKey, cors, gate, json } from "../_shared/http.ts";
 import { sb, withinLimit } from "../_shared/db.ts";
 import { validateContact } from "../_shared/validation.js";
 import { notifyContact } from "../_shared/telegram.ts";
-import { deliverContactEmail } from "../_shared/email.ts";
+import { deliverContactEmail, emailConfigured } from "../_shared/email.ts";
 
 const MAX_BYTES = 20_000;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -71,6 +71,10 @@ Deno.serve(async (req) => {
   }
 
   if (isNew) await notifyContact(inquiry);
+
+  // Email is optional. With no email service set up, the Telegram alert above is how Biruk is told,
+  // and the message is already saved, so the visitor gets a normal success.
+  if (!emailConfigured()) return json({ ok: true, email_delivered: false }, 200, c.headers);
 
   const delivery = await deliverContactEmail(inquiry);
   if (!delivery.ok) {
