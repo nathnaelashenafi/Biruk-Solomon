@@ -1,8 +1,8 @@
 // ─────────────────────────────────────────────────────────────
-// company I WORKED WITH. One entry per company. This is the only file you edit for this section.
+// COMPANIES I WORKED WITH. One entry per company. This is the only file you edit for this section.
 //
 // name : the company name (shown if the logo is missing, and used as the logo's description)
-// logo : the file in /public/company/, written as "company/file-name.png"
+// logo : the file in /public/companies/, written as "companies/file-name.png"
 // href : ADD THE LINK HERE. A link to Biruk's work for that company, starting with https://
 //        While it is empty ("") the card still shows, it just does not open anything.
 // tone : "light" = warm white card (default). "dark" = black card. If a logo looks wrong, flip it.
@@ -10,89 +10,84 @@
 export const companies = [
   {
     name: "Seri Skills",
-    logo: "company/seri.png",
-    href: "",
+    logo: "companies/seri-skills.png",
+    href: "https://www.tiktok.com/@seriskillcenter/video/7710263098313035029",
     tone: "light",
   },
-  {
-    name: "Santim Pay",
-    logo: "company/santimpay.png",
-    href: "",
-    tone: "light",
-  },
+  { name: "Santim Pay", logo: "companies/santim.png", href: "https://www.tiktok.com/@santimpay/video/7539967607504506118", tone: "light" },
   {
     name: "Adika Taxi",
-    logo: "company/adika.png",
+    logo: "companies/adika-taxi.jpg",
     href: "",
     tone: "light",
   },
   {
     name: "Babi Dental",
-    logo: "company/babi.png",
-    href: "",
+    logo: "companies/babi-dental.jpg",
+    href: "https://www.tiktok.com/@babidental/video/7713929045053934854",
     tone: "light",
   },
   {
     name: "Marvelous Real Estate",
-    logo: "company/marvelous.png",
-    href: "",
+    logo: "companies/marvelous-realestate.png",
+    href: "https://www.tiktok.com/@marvelousrealestates/video/7693218505532951815",
     tone: "light",
   },
   {
     name: "Global Link",
-    logo: "company/global-link.png",
-    href: "",
+    logo: "companies/global-link.png",
+    href: "https://www.tiktok.com/@globelinkproperties/video/7657624593301048593",
     tone: "light",
   },
-  { name: "Tapela", logo: "company/tapela.png", href: "", tone: "light" },
+  { name: "Tapela", logo: "companies/tapela.jpg", href: "", tone: "light" },
   {
     name: "Social Gebeya",
-    logo: "company/social-gebeya.png",
+    logo: "companies/social-gebeya.png",
     href: "",
     tone: "light",
   },
   {
     name: "Masho Creatives",
-    logo: "company/masho.png",
-    href: "",
+    logo: "companies/masho-creatives.png",
+    href: "https://www.tiktok.com/@masho_creatives/video/7584832441852939531",
     tone: "light",
   },
   {
     name: "Kaya Faya",
-    logo: "company/khalid.png",
+    logo: "companies/kaya-faya.jpg",
     href: "",
     tone: "light",
   },
   {
     name: "Seyoum Tad",
-    logo: "company/seyoum.png",
-    href: "",
+    logo: "companies/seyoum-tad.jpg",
+    href: "https://www.tiktok.com/@itseyoum11",
     tone: "light",
   },
   {
     name: "Bala Furniture",
-    logo: "company/bala.png",
-    href: "",
+    logo: "companies/bala-furniture.jpg",
+    href: "https://www.tiktok.com/@bala.furniture/video/7711725286559059207",
     tone: "light",
   },
-  { name: "Neamen", logo: "company/neamen.png", href: "", tone: "light" },
+  { name: "Neamen", logo: "companies/neamen.jpg", href: "https://www.tiktok.com/@neamen_tadesse/video/7695318448439774471", tone: "light" },
   {
     name: "Alemneh Garage",
-    logo: "company/alemneh.png",
+    logo: "companies/alemneh-garage.jpg",
     href: "",
-    tone: "light",
+    tone: "dark",
   },
   {
     name: "Desperados",
-    logo: "company/desperados.png",
-    href: "",
-    tone: "light",
+    logo: "companies/desperados.png",
+    href: "https://www.tiktok.com/@neamen_tadesse/video/7699169299696766215",
+    tone: "dark",
   },
   {
     name: "Learneta Academy",
-    logo: "company/learneta.png",
-    href: "",
-    tone: "light",
+    logo: "companies/learneta.png",
+    href: "https://www.tiktok.com/@learneta.academy/video/7621137022379363604",
+    tone: "dark",
   },
 
   // From your old website, no logo file yet. Remove the // to show them again:

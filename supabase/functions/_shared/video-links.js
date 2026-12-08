@@ -1,5 +1,5 @@
 // Pure helpers for the video links Biruk pastes into the Telegram bot.
-export const VIDEO_TYPES = ["Educational video", "Short-form", "Promo video", "Brand film", "Music video", "Event film"];
+export const VIDEO_TYPES = ["Educational video", "Short-form", "Promo video", "Brand film", "Music video", "Event film", "Vlogs"];
 export const PROVIDER_NAMES = { youtube: "YouTube", vimeo: "Vimeo", tiktok: "TikTok", instagram: "Instagram" };
 export const COVER_BUCKET = "video-covers";
 
