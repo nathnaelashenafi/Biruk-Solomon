@@ -73,7 +73,7 @@ export default function About() {
           {/* photo, flush to the left edge of the card */}
           <div className="relative aspect-[4/5] md:aspect-auto md:min-h-[480px]">
             <img
-              src={`${import.meta.env.BASE_URL}biruk.png`}
+              src={`${import.meta.env.BASE_URL}about.png`}
               alt="Portrait of Biruk Solomon"
               width={900}
               height={1125}
