@@ -100,7 +100,8 @@ export default function About() {
                 <p key={p}>{p}</p>
               ))}
               <p className="text-sm text-bone/50">
-                Tools: Adobe Premiere Pro, CapCut, Adobe Photoshop, Canva.
+                Tools: Adobe Premiere Pro, CapCut, Adobe Photoshop, After
+                Effects, DaVinci Resolve, Canva.
               </p>
             </div>
 
