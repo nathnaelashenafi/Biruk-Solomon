@@ -14,6 +14,10 @@
   }
 }
 
+html {
+  color-scheme: only light;
+}
+
 html,
 body {
   background: #070707;

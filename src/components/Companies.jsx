@@ -11,7 +11,9 @@ function Card({ company, copy = false }) {
     typeof company.href === "string" && /^https:\/\//.test(company.href);
   const dark = company.tone === "dark";
   const logo = asset(company.logo);
-  const face = `grid h-24 w-44 place-items-center px-5 shadow-[0_10px_30px_rgba(0,0,0,0.35)] transition duration-300 sm:w-48 ${
+  // [color-scheme:only_light] stops browsers that force dark mode (Chrome auto dark, Samsung, Opera, Dark Reader)
+  // from turning the light card black, so it looks the same on every device.
+  const face = `grid h-24 w-44 place-items-center px-5 shadow-[0_10px_30px_rgba(0,0,0,0.35)] transition duration-300 sm:w-48 [color-scheme:only_light] ${
     dark ? "bg-[#161616] text-bone" : "bg-bone text-ink"
   }`;
   const inner = logo ? (
