@@ -96,12 +96,12 @@ export const companies = [
   {
     name: "Learneta Academy",
     logo: "company/learneta.png",
-    href: "https://www.tiktok.com/@learneta.academy/video/7621137022379363604",
+    href: "https://www.tiktok.com/@learnetSa.academy/video/7621137022379363604",
     tone: "light",
   },
   {
     name: "2BF Food Complex",
-    logo: "company/2bf.png",
+    logo: "company/2BF.png",
     href: "https://www.tiktok.com/@2bf_foodcomplex/video/7591101073675324684?is_from_webapp=1&sender_device=pc&web_id=7650195069623272976",
     tone: "light",
   },
