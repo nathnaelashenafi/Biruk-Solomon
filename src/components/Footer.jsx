@@ -1,5 +1,4 @@
 import { FOCUS } from "./work/ui";
-import { SUBJECTS } from "../lib/validation";
 
 const LINKS = [
   ["Work", "#work"],
@@ -14,7 +13,6 @@ const SOCIALS = [
   ["YouTube", "https://www.youtube.com/channel/UCJ0uVZZdifb1xe1RjWQ_8ew"],
   ["Telegram", "https://t.me/barkey97"],
 ];
-const SERVICES = SUBJECTS.filter((s) => s !== "Something else");
 
 const link = `text-sm text-bone/65 transition hover:text-gold ${FOCUS}`;
 const heading = "mb-5 font-display text-lg uppercase tracking-wide";
@@ -30,8 +28,9 @@ const toTop = () =>
 export default function Footer() {
   return (
     <footer className="border-t border-bone/10 bg-[#050505] px-[5vw] pt-14 font-sans text-bone">
-      <div className="mx-auto grid max-w-6xl gap-10 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.2fr]">
-        <div>
+      {/* phone: one column; tablet: brand on top, then two columns; desktop: three columns */}
+      <div className="mx-auto grid max-w-6xl gap-10 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1.2fr] lg:gap-16">
+        <div className="sm:col-span-2 lg:col-span-1">
           <p className="font-display text-2xl tracking-[0.14em]">
             BROOK<span className="text-gold">Y</span>
           </p>
@@ -59,21 +58,17 @@ export default function Footer() {
           </ul>
         </nav>
 
-        {/* <div>
-          <h2 className={heading}>Services</h2>
-          <ul className="grid gap-3">
-            {SERVICES.map((s) => (
-              <li key={s} className="text-sm text-bone/65">
-                {s}
-              </li>
-            ))}
-          </ul>
-        </div> */}
-
         <div>
           <h2 className={heading}>Get in touch</h2>
-
-          <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2">
+          <ul className="grid gap-3">
+            <li>
+              <a href="mailto:biruksolomon701@gmail.com" className={link}>
+                biruksolomon701@gmail.com
+              </a>
+            </li>
+            <li className="text-sm text-bone/65">Addis Ababa, Ethiopia</li>
+          </ul>
+          <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-3">
             {SOCIALS.map(([label, href]) => (
               <li key={label}>
                 <a
@@ -86,14 +81,6 @@ export default function Footer() {
                 </a>
               </li>
             ))}
-          </ul>
-          <ul className="grid gap-3">
-            <li>
-              <a href="mailto:biruksolomon701@gmail.com" className={link}>
-                biruksolomon701@gmail.com
-              </a>
-            </li>
-            <li className="text-sm text-bone/65">Addis Ababa, Ethiopia</li>
           </ul>
         </div>
       </div>
