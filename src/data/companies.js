@@ -99,7 +99,12 @@ export const companies = [
     href: "https://www.tiktok.com/@learneta.academy/video/7621137022379363604",
     tone: "light",
   },
-
+  {
+    name: "2BF Food Complex",
+    logo: "company/2bf.png",
+    href: "https://www.tiktok.com/@2bf_foodcomplex/video/7591101073675324684?is_from_webapp=1&sender_device=pc&web_id=7650195069623272976",
+    tone: "light",
+  },
   // From your old website, no logo file yet. Remove the // to show them again:
   // { name: "Hamdi Feki",       logo: null, href: "https://www.tiktok.com/@realhamdifeki", tone: "light" },
   // { name: "Yared My English", logo: null, href: "https://www.tiktok.com/@yared_my_english", tone: "light" },
