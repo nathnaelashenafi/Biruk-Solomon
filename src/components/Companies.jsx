@@ -100,7 +100,7 @@ export default function Companies({ items = companies }) {
           id="clients-heading"
           className="mt-5 font-display text-[length:clamp(34px,5vw,68px)] uppercase leading-[0.98]"
         >
-          Companies I&apos;ve{" "}
+          Companies & Influencers I&apos;ve{" "}
           <span className="text-transparent [-webkit-text-stroke:1.5px_#F4F1E8]">
             worked with.
           </span>

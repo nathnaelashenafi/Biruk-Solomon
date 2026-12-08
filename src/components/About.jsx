@@ -26,17 +26,6 @@ const SOCIALS = [
     ),
   },
   {
-    label: "Telegram",
-    href: "https://t.me/barkey97",
-    external: true,
-    icon: (
-      <>
-        <path d="M21.5 3.5 2.5 10.8l6.2 2.3 2.3 6.4 3.1-4.2 5.1 3.7z" />
-        <path d="M8.7 13.1 21.5 3.5" />
-      </>
-    ),
-  },
-  {
     label: "LinkedIn",
     href: "https://www.linkedin.com/in/biruk-solomon-67188b333/",
     external: true,
@@ -47,6 +36,18 @@ const SOCIALS = [
       </>
     ),
   },
+  {
+    label: "Telegram",
+    href: "https://t.me/barkey97",
+    external: true,
+    icon: (
+      <>
+        <path d="M21.5 3.5 2.5 10.8l6.2 2.3 2.3 6.4 3.1-4.2 5.1 3.7z" />
+        <path d="M8.7 13.1 21.5 3.5" />
+      </>
+    ),
+  },
+
   {
     label: "Instagram",
     href: "https://www.instagram.com/brooky9teen7/",

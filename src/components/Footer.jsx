@@ -59,7 +59,7 @@ export default function Footer() {
           </ul>
         </nav>
 
-        <div>
+        {/* <div>
           <h2 className={heading}>Services</h2>
           <ul className="grid gap-3">
             {SERVICES.map((s) => (
@@ -68,18 +68,11 @@ export default function Footer() {
               </li>
             ))}
           </ul>
-        </div>
+        </div> */}
 
         <div>
           <h2 className={heading}>Get in touch</h2>
-          <ul className="grid gap-3">
-            <li>
-              <a href="mailto:biruksolomon701@gmail.com" className={link}>
-                biruksolomon701@gmail.com
-              </a>
-            </li>
-            <li className="text-sm text-bone/65">Addis Ababa, Ethiopia</li>
-          </ul>
+
           <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-2">
             {SOCIALS.map(([label, href]) => (
               <li key={label}>
@@ -93,6 +86,14 @@ export default function Footer() {
                 </a>
               </li>
             ))}
+          </ul>
+          <ul className="grid gap-3">
+            <li>
+              <a href="mailto:biruksolomon701@gmail.com" className={link}>
+                biruksolomon701@gmail.com
+              </a>
+            </li>
+            <li className="text-sm text-bone/65">Addis Ababa, Ethiopia</li>
           </ul>
         </div>
       </div>
