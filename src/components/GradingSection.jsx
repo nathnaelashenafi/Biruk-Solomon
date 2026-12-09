@@ -182,14 +182,24 @@ export default function GradingSection() {
               the story the right way.
             </p>
 
-            <button
-              type="button"
-              onClick={() => setVideoOpen(true)}
-              className={`mt-8 inline-flex w-fit items-center gap-3 bg-gold px-7 py-4 text-sm font-semibold text-black transition hover:bg-bone ${FOCUS}`}
-            >
-              <PlayIcon className="h-4 w-4" />
-              Watch the grading video
-            </button>
+            <div className="mt-8 flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setVideoOpen(true)}
+                className={`inline-flex w-fit items-center gap-3 bg-gold px-7 py-4 text-sm font-semibold text-black transition hover:bg-bone ${FOCUS}`}
+              >
+                <PlayIcon className="h-4 w-4" />
+                Watch the grading video
+              </button>
+              <a
+                href={`${import.meta.env.BASE_URL}grading.html`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`inline-flex w-fit items-center gap-3 border border-gold px-7 py-4 text-sm font-semibold text-gold transition hover:bg-gold hover:text-black ${FOCUS}`}
+              >
+                View more of my gradings
+              </a>
+            </div>
           </div>
         </div>
       </Reveal>
