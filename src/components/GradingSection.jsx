@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import Reveal from "./work/Reveal";
 import VideoModal from "./work/VideoModal";
-import { PlayIcon } from "./work/Thumb";
 import { FOCUS } from "./work/ui";
 import { asset } from "../lib/media";
 
@@ -183,14 +182,6 @@ export default function GradingSection() {
             </p>
 
             <div className="mt-8 flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                onClick={() => setVideoOpen(true)}
-                className={`inline-flex w-fit items-center gap-3 bg-gold px-7 py-4 text-sm font-semibold text-black transition hover:bg-bone ${FOCUS}`}
-              >
-                <PlayIcon className="h-4 w-4" />
-                Watch the grading video
-              </button>
               <a
                 href={`${import.meta.env.BASE_URL}grading.html`}
                 target="_blank"

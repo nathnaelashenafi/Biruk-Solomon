@@ -10,7 +10,7 @@ const CV_DOWNLOAD_NAME = "Biruk-Solomon-CV.pdf"; // the name the visitor receive
 
 const BIO = [
   "I'm Biruk Solomon, a video editor and videographer based in Addis Ababa, Ethiopia. I turn raw footage into finished stories through editing, pacing, transitions, and the small visual decisions that keep a viewer watching.",
-  "My work covers educational videos, short-form social content, and promotional videos for creators, brands, and individuals. I also run my own YouTube channel, Brooky.",
+  "My work covers educational videos, short-form social content, and promotional videos for creators, brands, and individuals. I have a strong understanding of storytelling, pacing, and visual composition, which allows me to create engaging and impactful videos that resonate with audiences.",
 ];
 
 const SOCIALS = [
