@@ -10,7 +10,6 @@ const LINKS = [
 const SOCIALS = [
   ["Instagram", "https://www.instagram.com/brooky9teen7/"],
   ["LinkedIn", "https://www.linkedin.com/in/biruk-solomon-67188b333/"],
-  ["YouTube", "https://www.youtube.com/channel/UCJ0uVZZdifb1xe1RjWQ_8ew"],
   ["Telegram", "https://t.me/barkey97"],
 ];
 
