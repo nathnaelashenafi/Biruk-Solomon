@@ -156,6 +156,7 @@ function Clip({ clip, index, onTime }) {
   const sliders = { ...DEFAULT_SLIDERS, ...clip.sliders };
   const vref = useRef(null);
   const root = useRef(null);
+  const frame = useRef(null);
   const pointer = useRef("mouse");
   const [near, setNear] = useState(false);
   const [visible, setVisible] = useState(false);
@@ -166,16 +167,17 @@ function Clip({ clip, index, onTime }) {
   const [hot, setHot] = useState(null);
   const [still] = useState(reduced);
   const [started, setStarted] = useState(false);
+  const [blocked, setBlocked] = useState(false);
   const portrait = clip.aspect === "9/16";
   const [w, h] = clip.res.split("x").map(Number);
   const want = near && visible && tabOn && (!still || started);
 
   useEffect(() => {
-    const el = root.current;
     const o1 = new IntersectionObserver(([e]) => e.isIntersecting && setNear(true), { rootMargin: "300px" });
-    const o2 = new IntersectionObserver(([e]) => setVisible(e.isIntersecting), { threshold: 0.5 });
-    o1.observe(el);
-    o2.observe(el);
+    // Watch the video frame itself. The whole section is taller than a phone screen, so it could never be "half visible".
+    const o2 = new IntersectionObserver(([e]) => setVisible(e.isIntersecting), { threshold: 0.35 });
+    o1.observe(root.current);
+    o2.observe(frame.current);
     const vis = () => setTabOn(!document.hidden);
     document.addEventListener("visibilitychange", vis);
     return () => {
@@ -188,11 +190,18 @@ function Clip({ clip, index, onTime }) {
   useEffect(() => {
     const v = vref.current;
     if (!v || !near) return;
-    if (want) v.play()?.catch(() => {});
-    else v.pause();
+    if (want) {
+      v.defaultMuted = true; // iOS needs the muted attribute on the tag, not only the property
+      v.play()?.catch(() => setBlocked(true)); // e.g. iPhone Low Power Mode: wait for a tap
+    } else v.pause();
   }, [want, near]);
 
   const pick = (t) => setHot(t);
+  const tapPlay = () => {
+    setStarted(true);
+    setBlocked(false);
+    vref.current?.play()?.catch(() => {});
+  };
   return (
     <section ref={root} id={clip.id} aria-labelledby={`${clip.id}-h`} className={`scroll-mt-20 border-t border-bone/10 px-[4vw] py-10 transition duration-700 motion-reduce:translate-y-0 motion-reduce:opacity-100 motion-reduce:transition-none sm:py-14 ${near ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0"}`}>
       <div className="mx-auto max-w-7xl">
@@ -208,7 +217,7 @@ function Clip({ clip, index, onTime }) {
               <div className="h-5 w-7 border-b border-r border-bone/10" aria-hidden="true" />
               <Ruler total={w} />
               <Ruler vertical total={h} />
-              <div className="relative bg-black" style={{ aspectRatio: clip.aspect }}>
+              <div ref={frame} className="relative bg-black" style={{ aspectRatio: clip.aspect }}>
                 <video
                   ref={vref}
                   className="absolute inset-0 h-full w-full object-cover"
@@ -240,8 +249,8 @@ function Clip({ clip, index, onTime }) {
                   <div className="absolute bottom-2 right-2 h-3 w-3 border-b border-r border-gold/80" />
                   <p className="absolute bottom-3 left-5 font-mono text-[10px] uppercase tabular-nums tracking-wider text-bone/70 [text-shadow:0_1px_2px_#000]">Rec.709 · 24 fps · {w}×{h}</p>
                 </div>
-                {still && !started && (
-                  <button type="button" onClick={() => setStarted(true)} className={`absolute inset-0 grid place-items-center bg-black/40 text-sm font-semibold text-bone ${FOCUS}`}>
+                {((still && !started) || blocked) && (
+                  <button type="button" onClick={tapPlay} className={`absolute inset-0 grid place-items-center bg-black/40 text-sm font-semibold text-bone ${FOCUS}`}>
                     <span className="bg-gold px-5 py-3 text-black">Play clip</span>
                   </button>
                 )}
