@@ -2,17 +2,28 @@ import { useRef, useState } from "react";
 import Reveal from "./work/Reveal";
 import { FOCUS } from "./work/ui";
 import { ApiError, backendReady, sendContact } from "../lib/api";
-import { LIMITS, SUBJECTS, validateContact } from "../lib/validation";
+import {
+  COUNTRIES,
+  DEFAULT_COUNTRY,
+  LIMITS,
+  SUBJECTS,
+  buildPhone,
+  countryByIso,
+  flag,
+  splitInternational,
+  validateContact,
+} from "../lib/validation";
 
 const EMPTY = {
   name: "",
   email: "",
+  country: DEFAULT_COUNTRY,
   phone: "",
   subject: "",
   message: "",
   website: "",
 };
-const OFFERED = SUBJECTS.filter((s) => s !== "Something else");
+const OFFERED = SUBJECTS.filter((s) => s !== "Other");
 const BASE =
   "w-full border border-bone/15 bg-[#0f0f0f] px-4 py-3.5 text-[15px] transition placeholder:text-bone/35 focus:border-gold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold";
 
@@ -48,6 +59,17 @@ export default function Contact() {
   const submission = useRef(null);
 
   const set = (k) => (e) => setF((p) => ({ ...p, [k]: e.target.value }));
+  // Pasting "+251 911 ..." picks the country and keeps only the number.
+  const setPhone = (e) => {
+    const v = e.target.value;
+    const hit = v.trim().startsWith("+") ? splitInternational(v) : null;
+    setF((p) =>
+      hit
+        ? { ...p, country: hit.country.iso, phone: hit.national }
+        : { ...p, phone: v },
+    );
+  };
+  const country = countryByIso(f.country) ?? COUNTRIES[0];
   const aria = (k) => ({
     "aria-invalid": errors[k] ? "true" : undefined,
     "aria-describedby": errors[k] ? `contact-${k}-error` : undefined,
@@ -56,7 +78,7 @@ export default function Contact() {
   async function onSubmit(e) {
     e.preventDefault();
     if (status === "sending") return;
-    const v = validateContact(f);
+    const v = validateContact({ ...f, phone: buildPhone(f.country, f.phone) });
     if (!v.ok) {
       setErrors(v.errors);
       const el = document.getElementById(`contact-${Object.keys(v.errors)[0]}`);
@@ -179,7 +201,7 @@ export default function Contact() {
                 Message received
               </p>
               <p className="mt-3 text-[15px] text-bone/70">
-                Thank you. Your message has been sent to Biruk&apos;s email.
+                Thank you. Your message has been sent to Biruk.
               </p>
               <button
                 type="button"
@@ -223,22 +245,61 @@ export default function Contact() {
                     onChange={set("email")}
                     maxLength={LIMITS.email}
                     autoComplete="email"
+                    inputMode="email"
+                    autoCapitalize="none"
+                    spellCheck={false}
                     placeholder="you@example.com"
                     {...aria("email")}
                   />
                 </Field>
                 <Field id="contact-phone" label="Phone" error={errors.phone}>
-                  <input
-                    id="contact-phone"
-                    type="tel"
-                    className={`${BASE} text-bone`}
-                    value={f.phone}
-                    onChange={set("phone")}
-                    maxLength={30}
-                    autoComplete="tel"
-                    placeholder="+251 9XX XXX XXX"
-                    {...aria("phone")}
-                  />
+                  <div className="flex">
+                    <div className="relative shrink-0">
+                      <div
+                        aria-hidden="true"
+                        className={`${BASE} flex h-full w-[7.25rem] items-center gap-2 border-r-0 pr-8 text-bone`}
+                      >
+                        <span>{flag(country.iso)}</span>
+                        <span className="tabular-nums">+{country.dial}</span>
+                      </div>
+                      <select
+                        aria-label="Country code"
+                        value={f.country}
+                        onChange={set("country")}
+                        className="absolute inset-0 h-full w-full cursor-pointer opacity-0 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+                      >
+                        {COUNTRIES.map((c) => (
+                          <option key={c.iso} value={c.iso} className="bg-ink text-bone">
+                            {flag(c.iso)} {c.name} (+{c.dial})
+                          </option>
+                        ))}
+                      </select>
+                      <svg
+                        aria-hidden="true"
+                        viewBox="0 0 24 24"
+                        className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gold"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.5"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <path d="M6 9l6 6 6-6" />
+                      </svg>
+                    </div>
+                    <input
+                      id="contact-phone"
+                      type="tel"
+                      inputMode="tel"
+                      className={`${BASE} min-w-0 flex-1 text-bone`}
+                      value={f.phone}
+                      onChange={setPhone}
+                      maxLength={20}
+                      autoComplete="tel-national"
+                      placeholder={f.country === "ET" ? "911 234 567" : "Phone number"}
+                      {...aria("phone")}
+                    />
+                  </div>
                 </Field>
                 <Field
                   id="contact-subject"

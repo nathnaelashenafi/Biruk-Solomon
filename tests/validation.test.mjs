@@ -38,7 +38,7 @@ test("contact: subject must be one of the services", () => {
 test("contact: phone is optional but checked when given", () => {
   const base = { name: "A", email: "a@b.co", subject: "Videography", message: "Hello there friend" };
   assert.equal(validateContact({ ...base, phone: "" }).ok, true);
-  assert.equal(validateContact({ ...base, phone: "+251 91 234 5678" }).value.phone, "+251 91 234 5678");
+  assert.equal(validateContact({ ...base, phone: "+251 91 234 5678" }).value.phone, "+251912345678");
   assert.ok(validateContact({ ...base, phone: "call me maybe" }).errors.phone);
   assert.ok(validateContact({ ...base, phone: "12" }).errors.phone);
 });
@@ -164,3 +164,20 @@ test("video links: covers only from YouTube, Vimeo or our own cover bucket", () 
   assert.equal(safeThumb("http://i.ytimg.com/x.jpg"), null);
   assert.ok(VIDEO_TYPES.length >= 4);
 });
+
+test("contact: phone checks the length for the chosen country", () => {
+  const base = { name: "A", email: "a@b.co", subject: "Other", message: "Hello there friend" };
+  assert.equal(validateContact({ ...base, phone: "+14155552671" }).value.phone, "+14155552671");
+  assert.ok(validateContact({ ...base, phone: "+2519112" }).errors.phone);
+  assert.ok(validateContact({ ...base, phone: "+251999999999" }).errors.phone);
+  assert.ok(validateContact({ ...base, phone: "0911234567" }).errors.phone);
+  assert.ok(validateContact({ ...base, phone: "+999123456789" }).errors.phone);
+});
+test("contact: email must look real, and common typos are caught", () => {
+  const base = { name: "A", subject: "Other", message: "Hello there friend" };
+  for (const bad of ["a@b", "a..b@x.com", ".a@x.com", "a@-x.com", "a b@x.com", "a@x.c", "a@@x.com"])
+    assert.ok(validateContact({ ...base, email: bad }).errors.email, bad);
+  assert.equal(validateContact({ ...base, email: "Good.Name+tag@Sub.Example.org" }).value.email, "good.name+tag@sub.example.org");
+  assert.match(validateContact({ ...base, email: "sam@gmial.com" }).errors.email, /sam@gmail\.com/);
+});
+test("contact: the last service is called Other", () => assert.equal(SUBJECTS.at(-1), "Other"));

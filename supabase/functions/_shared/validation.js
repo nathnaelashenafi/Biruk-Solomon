@@ -1,3 +1,5 @@
+import { validatePhone } from "./phone.js";
+export { COUNTRIES, DEFAULT_COUNTRY, flag, buildPhone, splitInternational, countryByIso } from "./phone.js";
 // Pure validation helpers. Used by the Edge Functions (server, the real check)
 // and by the React forms (friendlier messages). No browser or Deno APIs in here.
 export const LIMITS = {
@@ -11,7 +13,7 @@ export const SUBJECTS = [
   "Sound Design",
   "Videography",
   "Content Consulting",
-  "Something else",
+  "Other",
 ];
 export const CONSENT_VERSION = "2026-11-v1";
 export const CONSENT_TEXT =
@@ -21,14 +23,36 @@ export const IMAGE = { maxBytes: 2 * 1024 * 1024, types: ["image/jpeg", "image/p
 // control characters, zero-width and bidi override characters
 // eslint-disable-next-line no-control-regex
 const BAD = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u200B-\u200F\u202A-\u202E\u2066-\u2069]/g;
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+// A real address: sensible characters, no double or edge dots, a proper domain with a letters-only ending.
+const LOCAL = /^[a-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-z0-9!#$%&'*+/=?^_`{|}~-]+)*$/;
+const DOMAIN = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:[a-z]{2,24}|xn--[a-z0-9-]{2,59})$/;
+// Common slips on the big mail providers. A wrong one here means the mail would never arrive.
+const TYPOS = {
+  "gmial.com": "gmail.com", "gmai.com": "gmail.com", "gmal.com": "gmail.com", "gamil.com": "gmail.com",
+  "gnail.com": "gmail.com", "gmail.co": "gmail.com", "gmail.con": "gmail.com", "gmail.cm": "gmail.com",
+  "gmail.om": "gmail.com", "gmaill.com": "gmail.com", "gmail.comm": "gmail.com", "gimail.com": "gmail.com",
+  "yaho.com": "yahoo.com", "yahooo.com": "yahoo.com", "yahoo.con": "yahoo.com", "yhoo.com": "yahoo.com",
+  "hotmial.com": "hotmail.com", "hotmai.com": "hotmail.com", "hotmail.con": "hotmail.com", "hotnail.com": "hotmail.com",
+  "outlok.com": "outlook.com", "outllook.com": "outlook.com", "outlook.con": "outlook.com",
+  "iclod.com": "icloud.com", "icloud.con": "icloud.com", "iclould.com": "icloud.com",
+};
 
 export const clean = (v) => (typeof v === "string" ? v.replace(/\r\n?/g, "\n").replace(BAD, "").trim() : "");
 const oneLine = (v) => clean(v).replace(/\s+/g, " ");
 
 function email(v) {
   const e = oneLine(v).toLowerCase();
-  return e.length <= LIMITS.email && EMAIL.test(e) ? e : null;
+  if (e.length > LIMITS.email) return null;
+  const at = e.lastIndexOf("@");
+  const local = e.slice(0, at);
+  return at > 0 && local.length <= 64 && LOCAL.test(local) && DOMAIN.test(e.slice(at + 1)) ? e : null;
+}
+
+// "name@gmial.com" -> "name@gmail.com", or null when the domain is not a known slip.
+export function emailSuggestion(e) {
+  const at = String(e).lastIndexOf("@");
+  const fix = TYPOS[String(e).slice(at + 1)];
+  return at > 0 && fix ? `${e.slice(0, at)}@${fix}` : null;
 }
 
 function linkedin(v) {
@@ -46,14 +70,6 @@ function linkedin(v) {
   }
 }
 
-function phone(v) {
-  const p = oneLine(v);
-  if (!p) return { value: null };
-  if (!/^[+()\d][\d\s().+-]*$/.test(p) || p.length > 30 || p.replace(/\D/g, "").length < 6)
-    return { error: "Enter a valid phone number." };
-  return { value: p };
-}
-
 function between(value, min, max, label) {
   if (value.length < min) return min <= 1 ? `${label} is required.` : `${label} must be at least ${min} characters.`;
   if (value.length > max) return `${label} must be ${max} characters or fewer.`;
@@ -66,11 +82,12 @@ export function validateContact(input = {}) {
   const subject = oneLine(input.subject);
   const message = clean(input.message).replace(/\n{3,}/g, "\n\n");
   const mail = email(input.email);
-  const ph = phone(input.phone);
+  const ph = validatePhone(clean(input.phone));
 
   const nameErr = between(name, 1, LIMITS.name, "Name");
   if (nameErr) errors.name = nameErr;
-  if (!mail) errors.email = "Enter a valid email address.";
+  if (!mail) errors.email = "Enter a valid email address, like name@example.com.";
+  else if (emailSuggestion(mail)) errors.email = `Did you mean ${emailSuggestion(mail)}?`;
   if (ph.error) errors.phone = ph.error;
   if (!SUBJECTS.includes(subject)) errors.subject = "Please choose a service.";
   const msgErr = between(message, LIMITS.messageMin, LIMITS.messageMax, "Message");
